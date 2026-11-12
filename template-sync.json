@@ -98,7 +98,11 @@
     "tsconfig.json",
     "types/assets.d.ts",
     "src/lib-client/pi/pi-auth.ts",
-    "src/__tests__/pal-boundary.test.ts"
+    "src/__tests__/pal-boundary.test.ts",
+    "src/lib/session-refresh.ts",
+    "src/__tests__/session-refresh.test.ts",
+    "src/__tests__/session-refresh-middleware.test.ts",
+    "src/__tests__/sso-refresh-token.test.ts"
   ],
   "markers": {
     "src/lib/pi-payment.ts": [
@@ -133,7 +137,8 @@
     ],
     "src/app/api/auth/sso-callback/route.ts": [
       "await firstUse(jti, accessToken)",
-      "carryOn('no_jti')"
+      "carryOn('no_jti')",
+      "REFRESH_COOKIE"
     ],
     "next.config.js": [
       "Content-Security-Policy-Report-Only",
@@ -142,6 +147,9 @@
     ],
     "src/lib-client/pi/pi-auth.ts": [
       "if (res.status === 401) await logout();"
+    ],
+    "src/middleware.ts": [
+      "refreshSessionIfNeeded"
     ]
   },
   "dependencies": [
