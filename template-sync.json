@@ -96,13 +96,16 @@
     "src/lib/sso-once.ts",
     "src/types/pi.types.ts",
     "tsconfig.json",
-    "types/assets.d.ts"
+    "types/assets.d.ts",
+    "src/lib-client/pi/pi-auth.ts",
+    "src/__tests__/pal-boundary.test.ts"
   ],
   "markers": {
     "src/lib/pi-payment.ts": [
       "HUB_FALLBACK",
       "product_id: params.itemId",
-      "PI_WALLET_DID_NOT_OPEN"
+      "PI_WALLET_DID_NOT_OPEN",
+      "PiRuntime.createPayment("
     ],
     "src/lib/pi/pi-session.ts": [
       "piUser",
@@ -165,7 +168,7 @@
       "src/app/api/auth/logout/route.ts": "Life has no logout route",
       "src/lib/sdk.ts": "Life does not use the client sdk",
       "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)",
-      "src/lib-client/pi/pi-auth.ts": "Life does not carry the client pi-auth helpers (no logout route, no client sdk) — there is no refreshAccessToken to fix (C-5)"
+      "src/lib-client/pi/pi-auth.ts": "Life signs in through pi-session (PiRuntime) only; it carries no client pi-auth helpers (no logout route, no client sdk), so there is no refreshAccessToken to fix (C-5)"
     },
     "Tec-Connection": {
       "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)"
