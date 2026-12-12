@@ -9,6 +9,7 @@
     "it is added to the fleet, which is what NBF and Brookfield missed (11 Nov 2026)."
   ],
   "owner": "Yasira82",
+  "fleetList": "https://raw.githubusercontent.com/Yasira82/tec-knowledge-base/main/architecture/app-fleet.yaml",
   "fleet": [
     "src/components/fleet/strings.ts",
     "src/components/fleet/StateScreen.tsx",
@@ -163,7 +164,8 @@
       "src/__tests__/sign-in-gate.test.tsx": "Follows Life's own gate",
       "src/app/api/auth/logout/route.ts": "Life has no logout route",
       "src/lib/sdk.ts": "Life does not use the client sdk",
-      "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)"
+      "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)",
+      "src/lib-client/pi/pi-auth.ts": "Life does not carry the client pi-auth helpers (no logout route, no client sdk) — there is no refreshAccessToken to fix (C-5)"
     },
     "Tec-Connection": {
       "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)"

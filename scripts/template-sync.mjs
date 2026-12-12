@@ -16,6 +16,7 @@
  *                 dictionary; the apps have en/ar of their own)
  *   markers       fixes inside files each app customises (the text must be there)
  *   dependencies  versions that must equal the template's (next, react, …)
+ *   fleetList     the URL of the list of apps (the KB's architecture/app-fleet.yaml), read by `fleet`
  *   untracked     fleet apps not made from this template, each with its reason
  *   exceptions    per-app files that differ on purpose, each with its reason
  *
@@ -105,6 +106,15 @@ export function applyApp({ templateDir = TEMPLATE_DIR, appDir, repo = '', manife
 }
 
 /** The repos of the fleet's apps, in the order the fleet file lists them. */
+/** The URL of the fleet list — refused unless it is an https URL, so a misread key fails loudly. */
+export function fleetListUrl(manifest) {
+  const url = manifest.fleetList;
+  if (typeof url !== 'string' || !/^https:\/\//.test(url)) {
+    throw new Error(`fleet list: template-sync.json "fleetList" must be an https URL, got ${JSON.stringify(url)}`);
+  }
+  return url;
+}
+
 export function fleetRepos(yamlText) {
   const block = yamlText.split(/\n(?=\S)/).find((b) => b.startsWith('apps:')) ?? '';
   return [...block.matchAll(/^\s*-\s*\{[^}]*\brepo:\s*([A-Za-z0-9._-]+)/gm)].map((m) => m[1]);
@@ -152,8 +162,11 @@ export function renderReport(results, manifest) {
 
 async function fleet({ workdir, out }) {
   const manifest = loadManifest();
-  const res = await fetch(manifest.fleet);
-  if (!res.ok) throw new Error(`fleet list: HTTP ${res.status} from ${manifest.fleet}`);
+  // `fleetList` is WHERE the list of apps lives (the KB's app-fleet.yaml); `fleet` is a list of
+  // FILES (see the header). They were one key until 12 Dec 2026, and this fetched the file list.
+  const url = fleetListUrl(manifest);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`fleet list: HTTP ${res.status} from ${url}`);
   const repos = fleetRepos(await res.text());
   if (repos.length === 0) throw new Error('fleet list: no apps found — refusing to report a clean fleet');
 

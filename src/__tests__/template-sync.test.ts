@@ -22,6 +22,16 @@ describe('template-sync.json', () => {
     expect(manifest.shared.filter((f: string) => !existsSync(join(ROOT, f)))).toEqual([]);
   });
 
+  it('fleetList is the https URL of the fleet list; fleet() reads it, never the file list (12 Dec 2026)', () => {
+    // `fleet` and the list's URL were one key, and fleet() passed an ARRAY of file paths
+    // to fetch(): the weekly fleet-drift job could never have listed a single app.
+    expect(sync.fleetListUrl(manifest)).toMatch(/^https:\/\/.+\/architecture\/app-fleet\.yaml$/);
+    expect(() => sync.fleetListUrl({ fleetList: manifest.fleet })).toThrow(/must be an https URL/);
+    expect(() => sync.fleetListUrl({})).toThrow(/must be an https URL/);
+    const src = readFileSync(join(ROOT, 'scripts/template-sync.mjs'), 'utf8');
+    expect(src).not.toMatch(/fetch\(manifest\.fleet\)/);
+  });
+
   it('every fleet file exists under fleet/, and none shadows a shared file', () => {
     expect(manifest.fleet.length).toBeGreaterThan(5);
     expect(manifest.fleet.filter((f: string) => !existsSync(join(ROOT, 'fleet', f)))).toEqual([]);
