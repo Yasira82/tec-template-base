@@ -135,6 +135,9 @@
       "Content-Security-Policy-Report-Only",
       "report-uri /api/csp-report",
       "https://*.socialchain.app"
+    ],
+    "src/lib-client/pi/pi-auth.ts": [
+      "if (res.status === 401) await logout();"
     ]
   },
   "dependencies": [
