@@ -67,6 +67,8 @@ Identity is derived from the `tec_user` cookie server-side — **never from the 
 middleware.ts                              CSRF (double-submit OR Origin) + page guard
 src/app/api/auth/sso-callback/route.ts     Hub SSO landing (open-redirect-safe)
 src/app/api/auth/refresh/route.ts          token refresh
+src/lib/sso-once.ts                        a sign-in token used ONCE across every instance — asked of auth-service (/api/auth/sso/consume); no jti, or no answer → refused (P6)
+src/app/api/csp-report/route.ts            where the Report-Only connect-src list reports what it WOULD block (host only) — enforce the named list only after a Pi Browser sign-in and payment report nothing (TEC-AUDIT-0051)
 src/app/api/auth/pi-login/route.ts         the app signs ITSELF in: Pi token → one-time token for its own sso-callback (C-123 §3)
 src/lib/pi/self-sign-in.ts                 standalone visit (Quest · campaign · Pi's app list) with no session → sign in once, never loop
 src/components/pi/SignInGate.tsx           the door: /app shows "Sign in with Pi" before any screen when there is no session (C-123 §10); a Hub visit goes straight through
@@ -123,6 +125,28 @@ src/styles/tec-design-tokens.css           import in app/layout.tsx
   Founding gift (`legacy`, nothing of this app's to cancel) — except for an admin, who
   may switch the gift off in one app to test it as FREE; Re-grant restores it.
 - coverage gate — `npm run test:coverage` (add devDep `@vitest/coverage-v8`; 60% floor, raise as the app grows).
+
+---
+
+## A fix here must reach the apps — `template-sync.json`
+
+`template-sync.json` lists what every app made from this template must carry: **shared**
+files (byte for byte), **markers** (a fix inside a file each app customises), pinned
+**dependencies**, the fleet apps that are **untracked** (not made from here), and per-app
+**exceptions** — each with its reason.
+
+- `node scripts/template-sync.mjs check <app-dir> --repo <Repo>` — what that app lacks.
+- `node scripts/template-sync.mjs apply <app-dir> --repo <Repo>` — copies the shared files in and
+  prints what is left for a person (markers, versions). Then the app's tests, then one PR.
+- `.github/workflows/fleet-drift.yml` runs `fleet` after every merge here and every Monday on
+  every app in the KB's `architecture/app-fleet.yaml`, and keeps ONE issue (label `fleet-drift`).
+  An app not under `untracked` is checked — a new app is covered the day it joins the fleet.
+
+**Changing a shared file here is half the change.** The other half is the apps; the issue says
+which. A fix made first in an app belongs here too — Round 3's ArrivalReport (re-send after ten
+minutes, the `/pi-test` trace) lived in Life and Zone only until 11 Nov 2026; it is here now.
+Why this exists: 11 Nov 2026, a fix went to 16 apps by hand and NBF and
+Brookfield — weeks behind, the sign-in door included — were missed, with nothing to say so.
 
 ---
 
