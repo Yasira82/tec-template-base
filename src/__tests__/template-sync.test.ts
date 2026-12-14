@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -81,7 +81,9 @@ describe('checkApp / applyApp', () => {
     writeFileSync(join(app, markerFile), readFileSync(join(app, markerFile), 'utf8').split(needle).join('X'));
     const pkg = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
     pkg.dependencies.next = '0.0.1';
-    writeFileSync(join(app, 'package.json'), JSON.stringify(pkg));
+    // Written the way the real file is (2-space JSON), so only the version changes —
+    // a compact rewrite also erased the `"node": "22.x"` marker (Run 5 broke this test).
+    writeFileSync(join(app, 'package.json'), JSON.stringify(pkg, null, 2));
 
     const kinds = sync.checkApp({ appDir: app, repo: 'Tec-Example' }).map((p: { kind: string; file: string }) => `${p.kind}:${p.file}`);
     expect(kinds).toEqual(expect.arrayContaining([
@@ -104,6 +106,18 @@ describe('checkApp / applyApp', () => {
     expect(copied).toEqual(expect.arrayContaining([manifest.shared[0], manifest.shared[1], fleetFile]));
     expect(readFileSync(join(app, fleetFile))).toEqual(readFileSync(join(ROOT, 'fleet', fleetFile)));
     expect(left.map((p: { kind: string }) => p.kind).sort()).toEqual(['dependency', 'marker']);
+  });
+});
+
+describe('apply refuses an app that is not made from the template', () => {
+  it('throws for every untracked repo, and copies nothing', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'tsync-untracked-'));
+    try {
+      for (const repo of Object.keys(manifest.untracked)) {
+        expect(() => sync.applyApp({ appDir: empty, repo })).toThrow(/not made from the template/);
+      }
+      expect(readdirSync(empty)).toEqual([]);
+    } finally { rmSync(empty, { recursive: true, force: true }); }
   });
 });
 

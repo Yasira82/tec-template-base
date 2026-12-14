@@ -61,7 +61,9 @@
     "src/app/api/auth/logout/route.ts",
     "src/app/api/auth/pi-login/route.ts",
     "src/app/api/auth/refresh/route.ts",
-    "src/app/api/bff/items/route.ts",
+    "docs/examples/bff-route.example.ts",
+    "src/lib/gateway-fetch.ts",
+    "src/__tests__/gateway-fetch.test.ts",
     "src/app/api/bff/payment/approve/route.ts",
     "src/app/api/bff/payment/complete/route.ts",
     "src/app/api/bff/payment/resolve-incomplete/route.ts",
@@ -96,13 +98,43 @@
     "src/lib/sso-once.ts",
     "src/types/pi.types.ts",
     "tsconfig.json",
-    "types/assets.d.ts"
+    "types/assets.d.ts",
+    "src/lib-client/pi/pi-auth.ts",
+    "src/__tests__/pal-boundary.test.ts",
+    "src/lib/session-refresh.ts",
+    "src/__tests__/session-refresh.test.ts",
+    "src/__tests__/session-refresh-middleware.test.ts",
+    "src/__tests__/sso-refresh-token.test.ts",
+    "src/app/api/auth/me/route.ts",
+    "src/lib/auth/session-cookies.ts",
+    "src/__tests__/me-cookies.test.ts",
+    "src/lib-client/hooks/useMe.ts",
+    "src/__tests__/use-me-reason.test.ts",
+    "src/components/ErrorBoundary.tsx",
+    "src/components/pro/CancelProButton.tsx",
+    "src/app/api/referral/route.ts",
+    "src/components/referral/RefApply.tsx",
+    "src/components/referral/RefCapture.tsx",
+    "src/components/referral/InviteCard.tsx",
+    "src/lib-client/referral.ts",
+    "src/__tests__/referral.test.ts",
+    "src/app/api/bff/payment/create/route.ts",
+    "src/__tests__/sso-callback-carry-on.test.ts",
+    "src/__tests__/pi-network.test.ts",
+    "src/__tests__/sdk-boundary.test.ts",
+    "src/lib/subscription/read-pro-state.ts",
+    "src/__tests__/read-pro-state.test.ts",
+    "src/__tests__/pro-reader-guard.test.ts",
+    "src/app/api/bff/subscription/route.ts",
+    "src/lib/subscription/pro-status.ts",
+    "src/__tests__/app-pro.test.ts"
   ],
   "markers": {
     "src/lib/pi-payment.ts": [
       "HUB_FALLBACK",
       "product_id: params.itemId",
-      "PI_WALLET_DID_NOT_OPEN"
+      "PI_WALLET_DID_NOT_OPEN",
+      "PiRuntime.createPayment("
     ],
     "src/lib/pi/pi-session.ts": [
       "piUser",
@@ -130,7 +162,8 @@
     ],
     "src/app/api/auth/sso-callback/route.ts": [
       "await firstUse(jti, accessToken)",
-      "carryOn('no_jti')"
+      "carryOn('no_jti')",
+      "REFRESH_COOKIE"
     ],
     "next.config.js": [
       "Content-Security-Policy-Report-Only",
@@ -139,6 +172,15 @@
     ],
     "src/lib-client/pi/pi-auth.ts": [
       "if (res.status === 401) await logout();"
+    ],
+    "src/middleware.ts": [
+      "refreshSessionIfNeeded"
+    ],
+    ".github/workflows/ci.yml": [
+      "npm run test:coverage"
+    ],
+    "package.json": [
+      "\"node\": \"22.x\""
     ]
   },
   "dependencies": [
@@ -147,7 +189,10 @@
     "react-dom",
     "@yasser172/tec-auth",
     "@yasser172/tec-sdk",
-    "@yasser172/tec-ui"
+    "@yasser172/tec-ui",
+    "@vitest/coverage-v8",
+    "happy-dom",
+    "zod"
   ],
   "untracked": {
     "Tec-App": "The Hub: its own codebase (tec-frontend/), not made from this template",
@@ -165,22 +210,62 @@
       "src/app/api/auth/logout/route.ts": "Life has no logout route",
       "src/lib/sdk.ts": "Life does not use the client sdk",
       "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)",
-      "src/lib-client/pi/pi-auth.ts": "Life does not carry the client pi-auth helpers (no logout route, no client sdk) — there is no refreshAccessToken to fix (C-5)"
+      "src/lib-client/pi/pi-auth.ts": "Life signs in through pi-session (PiRuntime) only; it carries no client pi-auth helpers (no logout route, no client sdk), so there is no refreshAccessToken to fix (C-5)",
+      "src/components/referral/InviteCard.tsx": "Its own translated copy (i18n) and icons; the same card and calls as the template's",
+      "src/components/pro/CancelProButton.tsx": "Its own translated copy (i18n) and palette; the logic is the template's — the two-shape fix applied by hand on 14 Nov 2026",
+      "src/components/ErrorBoundary.tsx": "Built from this app's own palette (C, light and dark themes) instead of the template's tokens; same behaviour"
     },
     "Tec-Connection": {
-      "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)"
+      "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)",
+      "src/components/referral/InviteCard.tsx": "Its own translated copy (i18n) and icons; the same card and calls as the template's",
+      "src/components/pro/CancelProButton.tsx": "Its own translated copy (i18n) and palette; the logic is the template's — the two-shape fix applied by hand on 14 Nov 2026",
+      "src/components/ErrorBoundary.tsx": "Built from this app's own palette (C, light and dark themes) instead of the template's tokens; same behaviour"
     },
     "Tec-Explorer": {
-      "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)"
+      "src/components/pioneer/QuestReturn.tsx": "Colours from this repo's token map (the fleet's one variant)",
+      "src/app/api/referral/route.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefApply.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefCapture.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/InviteCard.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/lib-client/referral.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/__tests__/referral.test.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/pro/CancelProButton.tsx": "Its own translated copy (i18n) and palette; the logic is the template's — the two-shape fix applied by hand on 14 Nov 2026",
+      "src/components/ErrorBoundary.tsx": "Built from this app's own palette (C, light and dark themes) instead of the template's tokens; same behaviour"
     },
     "Tec-Zone": {
-      "src/app/pi-test/ArrivalTracePanel.tsx": "Zone's panel writes its colours as literals; same panel otherwise"
+      "src/app/pi-test/ArrivalTracePanel.tsx": "Zone's panel writes its colours as literals; same panel otherwise",
+      "src/components/referral/InviteCard.tsx": "Its own translated copy (i18n) and icons; the same card and calls as the template's",
+      "src/components/pro/CancelProButton.tsx": "Its own translated copy (i18n) and palette; the logic is the template's — the two-shape fix applied by hand on 14 Nov 2026"
     },
     "Tec-system": {
-      "src/app/api/bff/subscription/cancel/route.ts": "System sells no Pro — its one payment is a voluntary contribution, so there is nothing to cancel"
+      "src/app/api/bff/subscription/cancel/route.ts": "System sells no Pro — its one payment is a voluntary contribution, so there is nothing to cancel",
+      "src/components/pro/CancelProButton.tsx": "System sells no Pro (voluntary support only, C-110 §7): there is no plan to show or cancel",
+      "src/app/api/bff/subscription/route.ts": "System sells no Pro (voluntary support only, C-110 §7): there is no plan to show or cancel",
+      "src/__tests__/app-pro.test.ts": "System sells no Pro (voluntary support only, C-110 §7): there is no plan to show or cancel"
     },
     "Tec-Nbf": {
-      "src/__tests__/sso-user-cookie.test.ts": "NBF's ALLOWED_AUDIENCES opens with a comment; its test reads past it to the first https origin"
+      "src/app/api/referral/route.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefApply.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefCapture.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/InviteCard.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/lib-client/referral.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/__tests__/referral.test.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)"
+    },
+    "Tec-Analytics-": {
+      "src/app/api/referral/route.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefApply.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefCapture.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/InviteCard.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/lib-client/referral.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/__tests__/referral.test.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)"
+    },
+    "Tec-Brookfield": {
+      "src/app/api/referral/route.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefApply.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/RefCapture.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/components/referral/InviteCard.tsx": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/lib-client/referral.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)",
+      "src/__tests__/referral.test.ts": "The referral loop (C-133) is not wired in this app; adding it is the owner's product decision (TEC-AUDIT-0044, 14 Nov 2026)"
     }
   }
 }
