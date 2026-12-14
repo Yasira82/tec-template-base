@@ -26,6 +26,7 @@
 //   2. Never authenticate in a Hub-owned session (ADR-007). It never answers.
 
 import { PiRuntime } from './PiRuntime';
+import { writeTrace, SIGNIN_TRACE } from '@/lib/pioneer/arrival-trace';
 
 const getCookie = (name: string): string =>
   typeof document === 'undefined' ? '' :
@@ -71,6 +72,8 @@ let generation = 0;
 // localStorage/sessionStorage). It is what lets this app sign itself in when it
 // was opened without a TEC session — see self-sign-in.ts.
 let piAccessToken: string | null = null;
+// The Pi username from the last handshake, memory only — for lib/pi/counted-once.
+let piUser: string | null = null;
 
 /** A Hub-owned session (ADR-007) — authenticating here would never answer. */
 const isForeignSession = (): boolean =>
@@ -86,6 +89,11 @@ export const piSession = {
   /** Pi's access token from the last successful handshake, or null. Memory only. */
   get accessToken(): string | null {
     return piAccessToken;
+  },
+
+  /** The Pi username from the last successful handshake, or null. Memory only. */
+  get username(): string | null {
+    return piUser;
   },
 
   /** True while a handshake is running (warm-up or tap). */
@@ -109,8 +117,10 @@ export const piSession = {
    */
   ensureAuth(opts: { fresh?: boolean } = {}): Promise<boolean> {
     if (this.isAuthenticated) return Promise.resolve(true);
-    if (isForeignSession())   return Promise.resolve(false);
-    if (!PiRuntime.isAvailable()) return Promise.resolve(false);
+    // Each outcome is written for /pi-test (lib/pioneer/arrival-trace): when a
+    // campaign mission stays unticked, the phone shows which step stopped.
+    if (isForeignSession()) { writeTrace(SIGNIN_TRACE, { result: 'foreign-session' }); return Promise.resolve(false); }
+    if (!PiRuntime.isAvailable()) { writeTrace(SIGNIN_TRACE, { result: 'no-sdk' }); return Promise.resolve(false); }
 
     if (!inFlight || opts.fresh) {
       // A superseded handshake (the warm-up a fresh tap stepped past) may still
@@ -121,11 +131,15 @@ export const piSession = {
         .then((result: unknown) => {
           const t = (result as { accessToken?: unknown } | null)?.accessToken;
           if (typeof t === 'string' && t) piAccessToken = t;
+          const u = (result as { user?: { username?: unknown } } | null)?.user?.username;
+          if (typeof u === 'string' && u) piUser = u;
           authenticated = true;      // any answer from Pi is a live session
+          writeTrace(SIGNIN_TRACE, { result: 'ok' });
           announceSignedIn();
           return true;
         })
-        .catch(() => {
+        .catch((e: unknown) => {
+          writeTrace(SIGNIN_TRACE, { result: 'error', error: String((e as Error)?.message ?? e).slice(0, 200) });
           if (gen === generation) { authenticated = false; piAccessToken = null; }
           return false;
         })
@@ -154,6 +168,16 @@ export const piSession = {
   /** Fire-and-forget warm-up. Failure is silent: the tap will simply retry. */
   warm(): void {
     void this.ensureAuth();
+  },
+
+  /**
+   * A visitor Pi already signed in HERE on this device (lib/pi/counted-once):
+   * announce the visit so ArrivalReport still reports it and a Round 3 mission
+   * ticks — WITHOUT a handshake and without marking this page authenticated, so
+   * a Pay tap still authenticates first, as Pi requires before createPayment.
+   */
+  announceCountedVisit(): void {
+    announceSignedIn();
   },
 
   /**

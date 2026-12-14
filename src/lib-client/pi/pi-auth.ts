@@ -84,7 +84,11 @@ export const refreshAccessToken = async (): Promise<string | null> => {
       credentials: 'include',
     });
     if (!res.ok) {
-      await logout();
+      // Sign out on a REFUSED refresh only — 401 (C-5, tec-core-backend
+      // REFRESH_ROTATION_DESIGN.md §5.3). A 503, a 5xx, a 429 is a blip: the session
+      // may still be good, and logging out on it turned a slow second into a lost
+      // session. The caller gets null and can try again.
+      if (res.status === 401) await logout();
       refreshQueue.forEach(cb => cb(null));
       refreshQueue = [];
       return null;
@@ -94,8 +98,8 @@ export const refreshAccessToken = async (): Promise<string | null> => {
     refreshQueue = [];
     return data.token ?? null;
   } catch (err) {
+    // A network failure is not a refusal either: no sign-out (C-5).
     console.error('[Pi Auth] Refresh failed:', err);
-    await logout();
     refreshQueue.forEach(cb => cb(null));
     refreshQueue = [];
     return null;
@@ -146,7 +150,7 @@ const _captureError = (message: string, data: Record<string, unknown>): void => 
         tags:  { component: 'pi-auth', type: 'incomplete-payment' },
       });
     }).catch(() => {});
-  } catch {}
+  } catch { /* ignore — a reporter must never throw: Sentry absent or blocked here */ }
 };
 
 const _reportResolved = (piPaymentId: string, via: string, action?: unknown): void => {
@@ -159,7 +163,7 @@ const _reportResolved = (piPaymentId: string, via: string, action?: unknown): vo
         data:     { piPaymentId, via, action },
       });
     }).catch(() => {});
-  } catch {}
+  } catch { /* ignore — a reporter must never throw: Sentry absent or blocked here */ }
 };
 
 const _addBreadcrumb = (message: string, data: Record<string, unknown>): void => {
@@ -172,7 +176,7 @@ const _addBreadcrumb = (message: string, data: Record<string, unknown>): void =>
         data,
       });
     }).catch(() => {});
-  } catch {}
+  } catch { /* ignore — a reporter must never throw: Sentry absent or blocked here */ }
 };
 
 // ── Helper — قراءة CSRF token من الـ cookie ───────────────
