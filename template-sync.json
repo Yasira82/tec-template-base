@@ -47,6 +47,7 @@
     "src/__tests__/pal-and-flags.test.ts",
     "src/__tests__/pi-session-counted.test.ts",
     "src/__tests__/pi-session-fresh.test.ts",
+    "src/__tests__/pinet-frame.test.ts",
     "src/__tests__/ready-route.test.ts",
     "src/__tests__/refresh-renews-session.test.ts",
     "src/__tests__/safe-bottom.test.ts",
