@@ -90,4 +90,43 @@ describe('piSession access token lifecycle', () => {
     await s.ensureAuth();
     expect(s.accessToken).toBe('pi-at');
   });
+  it('a superseded warm-up that answers late does not change the Pi user', async () => {
+    const warmUp = deferred();
+    authenticate.mockReturnValueOnce(warmUp.promise)
+      .mockResolvedValueOnce({ accessToken: 'tap-token', user: { username: 'tap-user' } });
+    const s = await load();
+    s.warm();
+    await s.ensureAuth({ fresh: true });
+    warmUp.resolve({ accessToken: 'late', user: { username: 'late-user' } });
+    await tick();
+    expect(s.username).toBe('tap-user');
+  });
+
+  it('a superseded warm-up that answers late does not mark the page signed in after the tap failed', async () => {
+    const warmUp = deferred();
+    authenticate.mockReturnValueOnce(warmUp.promise).mockRejectedValueOnce(new Error('tap failed'));
+    const s = await load();
+    s.warm();
+    await expect(s.ensureAuth({ fresh: true })).resolves.toBe(false);
+    warmUp.resolve({ accessToken: 'late', user: { username: 'late-user' } });
+    await tick();
+    expect(s.isAuthenticated).toBe(false);
+    expect(s.accessToken).toBeNull();
+    expect(s.username).toBeNull();
+  });
+
+  it('a current handshake with no username clears the old one', async () => {
+    const warmUp = deferred();
+    const tap = deferred();
+    authenticate.mockReturnValueOnce(warmUp.promise).mockReturnValueOnce(tap.promise);
+    const s = await load();
+    s.warm();
+    const tapDone = s.ensureAuth({ fresh: true });
+    warmUp.resolve({ accessToken: 'a', user: { username: 'old-user' } });
+    await tick();
+    tap.resolve({ accessToken: 'b' });
+    await tapDone;
+    expect(s.username).toBeNull();
+    expect(s.accessToken).toBe('b');
+  });
 });
