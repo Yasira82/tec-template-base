@@ -129,8 +129,15 @@ export const piSession = {
       const call: Promise<boolean> = PiRuntime
         .authenticate(['username', 'payments'], (p: unknown) => { void resolveIncomplete(p); })
         .then((result: unknown) => {
-          const t = (result as { accessToken?: unknown } | null)?.accessToken;
-          if (typeof t === 'string' && t) piAccessToken = t;
+          // Only the CURRENT handshake writes the token (a superseded warm-up that
+          // answers late must not overwrite the tap's). Every current handshake
+          // replaces it: an answer with no usable token clears the old one, so a
+          // payment never carries a token from an earlier sign-in (the payment
+          // service checks the payer with it, Tec-core-backend #589).
+          if (gen === generation) {
+            const t = (result as { accessToken?: unknown } | null)?.accessToken;
+            piAccessToken = typeof t === 'string' && t ? t : null;
+          }
           const u = (result as { user?: { username?: unknown } } | null)?.user?.username;
           if (typeof u === 'string' && u) piUser = u;
           authenticated = true;      // any answer from Pi is a live session
