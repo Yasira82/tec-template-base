@@ -102,7 +102,7 @@ describe('piSession access token lifecycle', () => {
     expect(s.username).toBe('tap-user');
   });
 
-  it('a superseded warm-up that answers late does not mark the page signed in after the tap failed', async () => {
+  it('a superseded warm-up that answers late does not authenticate the page after the tap failed', async () => {
     const warmUp = deferred();
     authenticate.mockReturnValueOnce(warmUp.promise).mockRejectedValueOnce(new Error('tap failed'));
     const s = await load();
@@ -113,6 +113,33 @@ describe('piSession access token lifecycle', () => {
     expect(s.isAuthenticated).toBe(false);
     expect(s.accessToken).toBeNull();
     expect(s.username).toBeNull();
+  });
+
+  // Two different signals, on purpose. `signedInHere` / `onSignedIn` only count the
+  // visit (F3: Pi answered a handshake in this app, so ArrivalReport reports it and a
+  // mission ticks). They give no session and no token: a Pay tap after this still
+  // runs its own handshake, and the approve never carries the late token.
+  it('a late warm-up answer counts the visit but gives no session or token', async () => {
+    const warmUp = deferred();
+    authenticate
+      .mockReturnValueOnce(warmUp.promise)
+      .mockRejectedValueOnce(new Error('tap failed'))
+      .mockResolvedValueOnce({ accessToken: 'pay-tap-token' });
+    const s = await load();
+    const visit = vi.fn();
+    s.onSignedIn(visit);
+    s.warm();
+    await expect(s.ensureAuth({ fresh: true })).resolves.toBe(false);
+    warmUp.resolve({ accessToken: 'late', user: { username: 'late-user' } });
+    await tick();
+    expect(visit).toHaveBeenCalledTimes(1);
+    expect(s.signedInHere).toBe(true);
+    expect(s.isAuthenticated).toBe(false);
+    expect(s.accessToken).toBeNull();
+    // The next Pay tap still authenticates and gets its own token, never 'late'.
+    await expect(s.ensureAuth()).resolves.toBe(true);
+    expect(authenticate).toHaveBeenCalledTimes(3);
+    expect(s.accessToken).toBe('pay-tap-token');
   });
 
   it('a current handshake with no username clears the old one', async () => {
